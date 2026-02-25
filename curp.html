@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generador de CURP</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 30px; background-color: #f4f4f9; }
+    h1 { color: #343a40; }
+    .subtitle { color: #6c757d; font-size: 0.95em; margin-top: -10px; margin-bottom: 25px; }
+
+    /* Formulario */
+    .form-group { margin-bottom: 15px; }
+    label { display: block; font-weight: bold; margin-bottom: 5px; }
+    input[type="text"], input[type="date"], select {
+      width: 100%; padding: 10px; border-radius: 5px; border: 1px solid #ccc;
+      font-size: 1em; box-sizing: border-box; font-family: 'Segoe UI', sans-serif;
+    }
+    .fila2 { display: flex; gap: 20px; }
+    .fila2 .form-group { flex: 1; }
+    button { margin-top: 10px; padding: 10px 25px; cursor: pointer; background-color: #007bff;
+      color: white; border: none; border-radius: 5px; font-weight: bold; font-size: 1em; }
+    button:hover { background-color: #0056b3; }
+
+    /* Resultado */
+    .resultado { margin-top: 30px; }
+    .curp-display { margin-top: 15px; padding: 15px 20px; background: white; border-radius: 5px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1); font-size: 1.5em; font-family: monospace;
+      letter-spacing: 4px; color: #007bff; font-weight: bold; text-align: center; }
+    .label-curp { text-align: center; color: #6c757d; font-size: 0.85em; margin-top: 5px; margin-bottom: 20px; }
+
+    /* Tabla principal */
+    table { width: 100%; border-collapse: collapse; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    th, td { border: 1px solid #ddd; padding: 11px 13px; text-align: left; vertical-align: middle; }
+    th { background-color: #e9ecef; color: #333; }
+    tr:nth-child(even) { background-color: #f8f9fa; }
+    .token { font-family: monospace; font-weight: bold; font-size: 1.1em; letter-spacing: 1px; }
+    .no-terminal { color: #007bff; font-weight: bold; }
+    .aleatorio { color: #fd7e14; font-style: italic; }
+
+    /* Colores por bloque */
+    .bloque-identidad { border-left: 4px solid #007bff; }
+    .bloque-fecha      { border-left: 4px solid #28a745; }
+    .bloque-sexo       { border-left: 4px solid #e83e8c; }
+    .bloque-estado     { border-left: 4px solid #6f42c1; }
+    .bloque-consonante { border-left: 4px solid #fd7e14; }
+    .bloque-homoclave  { border-left: 4px solid #6c757d; }
+
+    .leyenda { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+    .leyenda-item { display: flex; align-items: center; gap: 6px; font-size: 0.88em; }
+    .leyenda-color { width: 14px; height: 14px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Generador de CURP</h1>
+  <p class="subtitle">Compiladores — Nayarit (NT) y Guerrero (GR)</p>
+
+  <!-- Formulario -->
+  <div class="form-group">
+    <label for="nombre">Nombre(s) <small style="font-weight:normal;color:#6c757d">(solo el primer nombre)</small></label>
+    <input type="text" id="nombre" placeholder="Ej: Juan" maxlength="40" />
+  </div>
+  <div class="fila2">
+    <div class="form-group">
+      <label for="apellidoP">Primer apellido</label>
+      <input type="text" id="apellidoP" placeholder="Ej: López" maxlength="40" />
+    </div>
+    <div class="form-group">
+      <label for="apellidoM">Segundo apellido</label>
+      <input type="text" id="apellidoM" placeholder="Ej: García" maxlength="40" />
+    </div>
+  </div>
+  <div class="fila2">
+    <div class="form-group">
+      <label for="fecha">Fecha de nacimiento</label>
+      <input type="date" id="fecha" />
+    </div>
+    <div class="form-group">
+      <label for="sexo">Sexo</label>
+      <select id="sexo">
+        <option value="">-- Selecciona --</option>
+        <option value="H">H — Hombre</option>
+        <option value="M">M — Mujer</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="estado">Estado</label>
+      <select id="estado">
+        <option value="">-- Selecciona --</option>
+        <option value="NT">Nayarit (NT)</option>
+        <option value="GR">Guerrero (GR)</option>
+      </select>
+    </div>
+  </div>
+
+  <button onclick="generar()">Generar CURP</button>
+  <div class="resultado" id="resultado"></div>
+
+  <script>
+    const PALABRAS_GROSERAS = ["BACA","BAKA","BUEI","BUEY","CACA","CACO","CAGA","CAGO","CAKA","CAKO",
+      "COGE","COGI","COJA","COJE","COJI","COJO","COLA","CULO","FALO","FETO","GETA","GUEI","GUEY",
+      "JETA","JOTO","KACA","KACO","KAGA","KAGO","KAKA","KAKO","KOGE","KOGI","KOJA","KOJE","KOJI",
+      "KOJO","KOLA","KULO","LELO","LOCA","LOCO","LOKA","LOKO","MAME","MAMO","MEAR","MEAS","MEON",
+      "MIAR","MION","MOCO","MOKO","MULA","MULO","NACA","NACO","PEDA","PEDO","PENE","PIPI","PITO",
+      "POPO","PUTA","PUTO","QULO","RATA","ROBA","ROBE","ROBO","RUIN","SENO","TETA","VACA","VAGA",
+      "VAGO","VAKA","VUEI","VUEY","WUEI","WUEY"];
+
+    function limpiar(str) {
+      return str.toUpperCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^A-Z]/g, "");
+    }
+
+    function primeraVocalInterna(str) {
+      for (let i = 1; i < str.length; i++)
+        if ("AEIOU".includes(str[i])) return str[i];
+      return "X";
+    }
+
+    function primeraConsonanteInterna(str) {
+      for (let i = 1; i < str.length; i++)
+        if (!"AEIOU".includes(str[i])) return str[i];
+      return "X";
+    }
+
+    function diferenciadorSiglo(anio) {
+      if (anio <= 1899) return "0";
+      if (anio <= 1999) return "1";
+      return "2";
+    }
+
+    function generar() {
+      const nombreRaw    = document.getElementById("nombre").value.trim();
+      const apellidoPRaw = document.getElementById("apellidoP").value.trim();
+      const apellidoMRaw = document.getElementById("apellidoM").value.trim();
+      const fecha  = document.getElementById("fecha").value;
+      const sexo   = document.getElementById("sexo").value;
+      const estado = document.getElementById("estado").value;
+      const resultadoDiv = document.getElementById("resultado");
+
+      if (!nombreRaw || !apellidoPRaw || !apellidoMRaw || !fecha || !sexo || !estado) {
+        resultadoDiv.innerHTML = "<p style='color:#dc3545;font-weight:bold;'>⚠ Por favor completa todos los campos.</p>";
+        return;
+      }
+
+      const nombre    = limpiar(nombreRaw);
+      const apellidoP = limpiar(apellidoPRaw);
+      const apellidoM = limpiar(apellidoMRaw);
+      const [anioStr, mesStr, diaStr] = fecha.split("-");
+      const anio = parseInt(anioStr);
+
+      // --- Derivación por reglas de producción ---
+
+      // <Identidad> → <LetraAP><VocalAP><LetraAS><LetraNombre>
+      let letraAP    = apellidoP[0] || "X";
+      let vocalAP    = primeraVocalInterna(apellidoP);
+      let letraAS    = apellidoM[0] || "X";
+      let letraNom   = nombre[0] || "X";
+      let identidad  = letraAP + vocalAP + letraAS + letraNom;
+      if (PALABRAS_GROSERAS.includes(identidad))
+        identidad = identidad[0] + "X" + identidad.slice(2);
+
+      // <Fecha> → <Año><Mes><Día>
+      const anio2 = anioStr.slice(2);
+      const fecha6 = anio2 + mesStr + diaStr;
+
+      // <Sexo>
+      const sexoChar = sexo;
+
+      // <Estado>
+      const estadoChar = estado;
+
+      // <Consonante> → <ConsAP><ConsAS><ConsNombre>
+      const consAP  = primeraConsonanteInterna(apellidoP);
+      const consAS  = primeraConsonanteInterna(apellidoM);
+      const consNom = primeraConsonanteInterna(nombre);
+      const consonante = consAP + consAS + consNom;
+
+      // <Homoclave> → <Siglo><Verificador>
+      const siglo       = diferenciadorSiglo(anio);
+      const verificador = String(Math.floor(Math.random() * 10));
+      const homoclave   = siglo + verificador;
+
+      // CURP final
+      const curp = identidad + fecha6 + sexoChar + estadoChar + consonante + homoclave;
+
+      // --- Tabla de derivación ---
+      const bloques = [
+        {
+          noTerminal: "Identidad",
+          clase: "bloque-identidad",
+          tokens: [
+            { valor: identidad[0], pos: "1",  desc: "LetraAP — 1ª letra del primer apellido",     fuente: apellidoP },
+            { valor: identidad[1], pos: "2",  desc: "VocalAP — 1ª vocal interna del 1er apellido", fuente: apellidoP },
+            { valor: identidad[2], pos: "3",  desc: "LetraAS — 1ª letra del segundo apellido",     fuente: apellidoM },
+            { valor: identidad[3], pos: "4",  desc: "LetraNombre — 1ª letra del nombre",           fuente: nombre },
+          ]
+        },
+        {
+          noTerminal: "Fecha",
+          clase: "bloque-fecha",
+          tokens: [
+            { valor: anio2,  pos: "5-6",  desc: "Año — 2 últimos dígitos del año de nacimiento", fuente: anioStr },
+            { valor: mesStr, pos: "7-8",  desc: "Mes — mes de nacimiento (01-12)",               fuente: mesStr },
+            { valor: diaStr, pos: "9-10", desc: "Día — día de nacimiento (01-31)",               fuente: diaStr },
+          ]
+        },
+        {
+          noTerminal: "Sexo",
+          clase: "bloque-sexo",
+          tokens: [
+            { valor: sexoChar, pos: "11", desc: "Sexo — H (Hombre) | M (Mujer)", fuente: sexo === "H" ? "Hombre" : "Mujer" },
+          ]
+        },
+        {
+          noTerminal: "Estado",
+          clase: "bloque-estado",
+          tokens: [
+            { valor: estadoChar, pos: "12-13", desc: "Estado — código de entidad federativa", fuente: estado === "NT" ? "Nayarit" : "Guerrero" },
+          ]
+        },
+        {
+          noTerminal: "Consonante",
+          clase: "bloque-consonante",
+          tokens: [
+            { valor: consAP,  pos: "14", desc: "ConsAP — 1ª consonante interna del 1er apellido",  fuente: apellidoP },
+            { valor: consAS,  pos: "15", desc: "ConsAS — 1ª consonante interna del 2do apellido",  fuente: apellidoM },
+            { valor: consNom, pos: "16", desc: "ConsNombre — 1ª consonante interna del nombre",    fuente: nombre },
+          ]
+        },
+        {
+          noTerminal: "Homoclave",
+          clase: "bloque-homoclave",
+          tokens: [
+            { valor: siglo,       pos: "17", desc: "Siglo — diferenciador (0=s.XIX, 1=s.XX, 2=s.XXI)", fuente: `Año ${anio}` },
+            { valor: verificador, pos: "18", desc: "Verificador — dígito asignado por gobierno",        fuente: null, aleatorio: true },
+          ]
+        }
+      ];
+
+      let filas = "";
+      bloques.forEach(b => {
+        b.tokens.forEach((t, i) => {
+          const fuenteCell = t.aleatorio
+            ? `<span class="aleatorio">Generado aleatoriamente</span>`
+            : `<span style="font-family:monospace">${t.fuente}</span>`;
+          const noTerminalCell = i === 0
+            ? `<td class="no-terminal" rowspan="${b.tokens.length}">&lt;${b.noTerminal}&gt;</td>`
+            : "";
+          filas += `<tr class="${b.clase}">
+            ${noTerminalCell}
+            <td class="token">${t.valor}</td>
+            <td>${t.pos}</td>
+            <td>${t.desc}</td>
+            <td>${fuenteCell}</td>
+          </tr>`;
+        });
+      });
+
+      // Leyenda
+      const leyenda = `
+        <div class="leyenda">
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#007bff"></div> Identidad</div>
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#28a745"></div> Fecha</div>
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#e83e8c"></div> Sexo</div>
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#6f42c1"></div> Estado</div>
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#fd7e14"></div> Consonante</div>
+          <div class="leyenda-item"><div class="leyenda-color" style="background:#6c757d"></div> Homoclave</div>
+        </div>`;
+
+      resultadoDiv.innerHTML = `
+        <div class="curp-display">${curp}</div>
+        <div class="label-curp">CURP generado — CURP → &lt;Identidad&gt;&lt;Fecha&gt;&lt;Sexo&gt;&lt;Estado&gt;&lt;Consonante&gt;&lt;Homoclave&gt;</div>
+        <br>
+        ${leyenda}
+        <table>
+          <thead>
+            <tr>
+              <th>No Terminal</th>
+              <th>Lexema</th>
+              <th>Posición</th>
+              <th>Descripción</th>
+              <th>Extraído de</th>
+            </tr>
+          </thead>
+          <tbody>${filas}</tbody>
+        </table>`;
+    }
+  </script>
+</body>
+</html>
